@@ -13,6 +13,8 @@ import json
 import sys
 from datetime import datetime, timezone
 
+from .commodities import wb_pink_sheet_metals, wb_pink_sheet_energy
+from .collector import collect_once
 from .rpc import RpcClient
 from .uniswap import (
     build_candles,
@@ -60,6 +62,52 @@ def cmd_candles(args) -> None:
         }, ensure_ascii=False))
 
 
+def cmd_collect(args) -> None:
+    print("Collecting prices from all pools...")
+    records = collect_once()
+    for r in records:
+        print(json.dumps(r, ensure_ascii=False))
+    ok = sum(1 for r in records if "price" in r)
+    err = sum(1 for r in records if "error" in r)
+    print(f"\nDone: {ok} prices collected, {err} errors. Saved to data/prices.jsonl")
+
+
+def cmd_metals(args) -> None:
+    path = "data/CMO-Historical-Data-Monthly.xlsx"
+    records = wb_pink_sheet_metals(path=path, latest_n=args.n)
+    # Group by commodity for display
+    by_commodity: dict[str, list[dict]] = {}
+    for rec in records:
+        by_commodity.setdefault(rec["commodity"], []).append(rec)
+    print(f"\nWorld Bank Pink Sheet — металлы (последние {args.n} мес., CC BY 4.0)")
+    print(f"{'Металл':<18} {'Ед.':<12} {'Дата':<10} {'Цена':>12}")
+    print("-" * 56)
+    for commodity, rows in sorted(by_commodity.items()):
+        latest = rows[-1]
+        print(f"{commodity:<18} {latest['unit']:<12} {latest['date']:<10} {latest['price']:>12.2f}")
+
+
+def cmd_metals_history(args) -> None:
+    path = "data/CMO-Historical-Data-Monthly.xlsx"
+    records = wb_pink_sheet_metals(path=path, latest_n=args.n)
+    for rec in records:
+        print(json.dumps(rec, ensure_ascii=False))
+
+
+def cmd_energy(args) -> None:
+    path = "data/CMO-Historical-Data-Monthly.xlsx"
+    records = wb_pink_sheet_energy(path=path, latest_n=args.n)
+    by_commodity: dict[str, list[dict]] = {}
+    for rec in records:
+        by_commodity.setdefault(rec["commodity"], []).append(rec)
+    print(f"\nWorld Bank Pink Sheet — энергоносители (последние {args.n} мес., CC BY 4.0)")
+    print(f"{'Товар':<22} {'Ед.':<12} {'Дата':<10} {'Цена':>12}")
+    print("-" * 60)
+    for commodity, rows in sorted(by_commodity.items()):
+        latest = rows[-1]
+        print(f"{commodity:<22} {latest['unit']:<12} {latest['date']:<10} {latest['price']:>12.2f}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="QuoteSpring CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -71,6 +119,21 @@ def main() -> None:
     sc.add_argument("--blocks", type=int, default=200, help="сколько блоков назад")
     sc.add_argument("--period", type=int, default=300, help="период свечи в секундах")
     sc.set_defaults(func=cmd_candles)
+
+    sm = sub.add_parser("metals", help="последние цены металлов из WB Pink Sheet")
+    sm.add_argument("--n", type=int, default=1, help="кол-во последних месяцев на металл")
+    sm.set_defaults(func=cmd_metals)
+
+    smh = sub.add_parser("metals-history", help="история цен металлов (JSON lines)")
+    smh.add_argument("--n", type=int, default=12, help="кол-во последних месяцев")
+    smh.set_defaults(func=cmd_metals_history)
+
+    sco = sub.add_parser("collect", help="collect current prices for all pools -> data/prices.jsonl")
+    sco.set_defaults(func=cmd_collect)
+
+    se = sub.add_parser("energy", help="последние цены энергоносителей из WB Pink Sheet")
+    se.add_argument("--n", type=int, default=1, help="кол-во последних месяцев")
+    se.set_defaults(func=cmd_energy)
 
     args = p.parse_args()
     args.func(args)
