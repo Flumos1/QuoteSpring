@@ -126,6 +126,18 @@ def cmd_us(args) -> None:
     print(json.dumps(q, ensure_ascii=False, indent=2))
 
 
+def cmd_insider(args) -> None:
+    from .equities import sec_insider_transactions, ticker_to_cik
+    cik = ticker_to_cik(args.symbol)
+    if not cik:
+        print(f"Не найден CIK для {args.symbol}")
+        return
+    recs = sec_insider_transactions(cik, limit=args.n)
+    print(f"Инсайдерские сделки {args.symbol} (SEC EDGAR, public domain): {len(recs)}")
+    for r in recs:
+        print(json.dumps(r, ensure_ascii=False))
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="QuoteSpring CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -158,6 +170,11 @@ def main() -> None:
     us.add_argument("--history", action="store_true", help="показать историю")
     us.add_argument("--n", type=int, default=10, help="кол-во дней истории")
     us.set_defaults(func=cmd_us)
+
+    si = sub.add_parser("insider", help="инсайдерские сделки США (SEC EDGAR, public domain)")
+    si.add_argument("symbol", help="тикер, например AAPL")
+    si.add_argument("--n", type=int, default=10, help="кол-во Form 4 для разбора")
+    si.set_defaults(func=cmd_insider)
 
     args = p.parse_args()
     args.func(args)
