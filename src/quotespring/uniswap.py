@@ -24,16 +24,25 @@ Q96 = 2 ** 96
 _DEFAULT_POOL = POOLS[0]  # WETH/USDC 0.05%
 
 
-def sqrt_price_x96_to_price(sqrt_price_x96: int, decimals0: int, decimals1: int) -> float:
-    """Convert Uniswap sqrtPriceX96 to the human price of token1 in token0.
+def sqrt_price_x96_to_price(
+    sqrt_price_x96: int,
+    decimals0: int,
+    decimals1: int,
+    token0_is_asset: bool = False,
+) -> float:
+    """Convert Uniswap sqrtPriceX96 to a human asset price.
 
-    raw = (sqrtPriceX96 / 2^96)^2  - token0 units per token1 unit (raw, unscaled)
-    human = 10^(decimals1 - decimals0) / raw
+    raw = (sqrtPriceX96 / 2^96)^2  = token0_units / token1_unit  (unscaled).
 
-    For a USDC/WETH pool (token0=USDC d6, token1=WETH d18):
-    human = 10^12 / raw  - price of 1 WETH in USDC.
+    When token1 is the asset (token0 is the quote stablecoin):
+        price = 10^(d1 - d0) / raw      (e.g. USDC/WETH pool -> WETH price in USDC)
+
+    When token0 is the asset (token1 is the quote stablecoin, token0_is_asset=True):
+        price = raw * 10^(d0 - d1)      (e.g. WETH/USDT pool -> WETH price in USDT)
     """
     raw = (sqrt_price_x96 / Q96) ** 2
+    if token0_is_asset:
+        return raw * (10 ** (decimals0 - decimals1))
     return (10 ** (decimals1 - decimals0)) / raw
 
 
@@ -49,7 +58,9 @@ def decode_swap(log: dict, pool: Pool) -> dict | None:
     sqrt_price = int(body[128:192], 16)  # third word = sqrtPriceX96
     if sqrt_price == 0:
         return None
-    price = sqrt_price_x96_to_price(sqrt_price, pool.decimals0, pool.decimals1)
+    price = sqrt_price_x96_to_price(
+        sqrt_price, pool.decimals0, pool.decimals1, pool.token0_is_asset
+    )
     return {
         "tx": log.get("transactionHash"),
         "block": int(log.get("blockNumber", "0x0"), 16),
