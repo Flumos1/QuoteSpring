@@ -4,6 +4,7 @@ Run without network — pure math on known values.
 """
 import pytest
 
+from quotespring.pools import Pool
 from quotespring.uniswap import (
     Q96,
     build_candles,
@@ -12,10 +13,12 @@ from quotespring.uniswap import (
 )
 from quotespring.uniswap import Quote
 
+# USDC/WETH pool: token0=USDC(d6), token1=WETH(d18), token1 is asset
+USDC_WETH = Pool("0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640", "USDC", "WETH", 6, 18, "WETH/USDC")
+
 
 def test_price_decoding_known_value():
-    """For ETH = $3600, sqrtPriceX96 = sqrt(raw) * 2^96 where raw = 10^(18-6)/3600."""
-    # raw price (token0 per token1) = 10^(18-6) / 3600 = 10^12 / 3600
+    """For ETH = $3600, price = 10^(18-6)/raw = 10^12/raw, raw = 10^12/3600."""
     raw = 10 ** 12 / 3600
     sqrt_price = int(raw ** 0.5 * Q96)
     price = sqrt_price_x96_to_price(sqrt_price, decimals0=6, decimals1=18)
@@ -31,8 +34,17 @@ def test_price_decoding_inverse():
         assert abs(price - expected) / expected < 0.02, f"{expected} -> {price}"
 
 
+def test_price_decoding_token0_is_asset():
+    """When token0 is the asset (e.g. WBTC/USDC), price = raw * 10^(d0-d1)."""
+    # WBTC = $50000: raw = price * 10^(d1-d0) = 50000 * 10^(6-8) = 500
+    raw = 50000 * (10 ** (6 - 8))
+    sqrt_price = int(raw ** 0.5 * Q96)
+    price = sqrt_price_x96_to_price(sqrt_price, decimals0=8, decimals1=6, token0_is_asset=True)
+    assert abs(price - 50000) / 50000 < 0.02, f"expected ~50000, got {price}"
+
+
 def test_decode_swap():
-    """Decode a synthetic Swap log."""
+    """Decode a synthetic Swap log for the USDC/WETH pool."""
     raw = 10 ** 12 / 1500  # ETH = $1500
     sqrt_price = int(raw ** 0.5 * Q96)
     # 5 x 32-byte words: amount0, amount1, sqrtPriceX96, liquidity, tick
@@ -43,15 +55,15 @@ def test_decode_swap():
     word4 = f"{199000:064x}"  # tick
     data = "0x" + word0 + word1 + word2 + word3 + word4
     log = {"data": data, "transactionHash": "0xabc", "blockNumber": hex(100)}
-    decoded = decode_swap(log)
+    decoded = decode_swap(log, USDC_WETH)
     assert decoded is not None
-    assert abs(decoded["price_weth_usdc"] - 1500) < 30
+    assert abs(decoded["price"] - 1500) < 30
     assert decoded["block"] == 100
 
 
 def test_decode_swap_empty():
-    assert decode_swap({"data": "0x"}) is None
-    assert decode_swap({"data": ""}) is None
+    assert decode_swap({"data": "0x"}, USDC_WETH) is None
+    assert decode_swap({"data": ""}, USDC_WETH) is None
 
 
 def test_build_candles():
@@ -63,7 +75,6 @@ def test_build_candles():
         Quote(asset="WETH/USDC", ts=1300, price=1600.0, block=4, tx="0x4"),
     ]
     candles = build_candles(quotes, period_seconds=300)
-    # first 3 quotes fall in bucket 1000-1299, 4th in 1300-1599
     assert len(candles) == 2
     c0 = candles[0]
     assert c0.open == 1500.0

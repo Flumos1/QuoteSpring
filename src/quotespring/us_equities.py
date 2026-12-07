@@ -12,8 +12,10 @@ Status: RESEARCH_ONLY (non-commercial).
 """
 from __future__ import annotations
 
+import os
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import requests
 
@@ -23,15 +25,33 @@ BASE = "https://www.alphavantage.co/query"
 DEMO_KEY = "demo"
 
 
-def global_quote(symbol: str, api_key: str = DEMO_KEY) -> dict:
+def load_api_key() -> str:
+    """Load the Alpha Vantage key from .env or environment variable.
+
+    Priority: ALPHAVANTAGE_API_KEY env var > .env file > demo key.
+    """
+    env_key = os.environ.get("ALPHAVANTAGE_API_KEY")
+    if env_key:
+        return env_key
+    env_path = Path(__file__).parent.parent.parent / ".env"
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("ALPHAVANTAGE_API_KEY="):
+                return line.split("=", 1)[1].strip()
+    return DEMO_KEY
+
+
+def global_quote(symbol: str, api_key: str | None = None) -> dict:
     """Current quote for a US stock (GLOBAL_QUOTE).
 
     Returns normalized dict or {"error": ...} on failure/rate-limit.
     """
+    key = api_key or load_api_key()
     params = {
         "function": "GLOBAL_QUOTE",
         "symbol": symbol,
-        "apikey": api_key,
+        "apikey": key,
     }
     r = requests.get(BASE, params=params, timeout=30)
     r.raise_for_status()
@@ -53,16 +73,17 @@ def global_quote(symbol: str, api_key: str = DEMO_KEY) -> dict:
     }
 
 
-def daily_series(symbol: str, api_key: str = DEMO_KEY, outputsize: str = "compact") -> list[dict]:
+def daily_series(symbol: str, api_key: str | None = None, outputsize: str = "compact") -> list[dict]:
     """Daily OHLCV time series (TIME_SERIES_DAILY).
 
     outputsize: "compact" (last 100 days) or "full" (full history, premium).
     Returns list of {date, open, high, low, close, volume}.
     """
+    key = api_key or load_api_key()
     params = {
         "function": "TIME_SERIES_DAILY",
         "symbol": symbol,
-        "apikey": api_key,
+        "apikey": key,
         "outputsize": outputsize,
     }
     r = requests.get(BASE, params=params, timeout=30)
@@ -85,12 +106,13 @@ def daily_series(symbol: str, api_key: str = DEMO_KEY, outputsize: str = "compac
     return out
 
 
-def collect_us_stocks(symbols: list[str], api_key: str = DEMO_KEY) -> list[dict]:
+def collect_us_stocks(symbols: list[str], api_key: str | None = None) -> list[dict]:
     """Collect current quotes for a list of US symbols (rate-limited)."""
+    key = api_key or load_api_key()
     results = []
     for sym in symbols:
         try:
-            q = global_quote(sym, api_key)
+            q = global_quote(sym, key)
             results.append(q)
         except Exception as e:  # noqa: BLE001
             results.append({"symbol": sym, "error": str(e)})

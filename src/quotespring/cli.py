@@ -21,6 +21,7 @@ from .uniswap import (
     fetch_recent_swaps,
     get_current_price,
 )
+from .us_equities import global_quote, daily_series
 
 
 def _ts_to_iso(ts: int) -> str:
@@ -108,6 +109,23 @@ def cmd_energy(args) -> None:
         print(f"{commodity:<22} {latest['unit']:<12} {latest['date']:<10} {latest['price']:>12.2f}")
 
 
+def cmd_us(args) -> None:
+    if args.history:
+        series = daily_series(args.symbol)
+        if series and not series[0].get("error"):
+            print(f"История {args.symbol} (100 дней, Alpha Vantage):")
+            for rec in series[:args.n]:
+                print(json.dumps(rec, ensure_ascii=False))
+        else:
+            print(f"Ошибка: {series[0] if series else 'нет данных'}")
+        return
+    q = global_quote(args.symbol)
+    if "error" in q:
+        print(f"Ошибка: {q}")
+        return
+    print(json.dumps(q, ensure_ascii=False, indent=2))
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="QuoteSpring CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -134,6 +152,12 @@ def main() -> None:
     se = sub.add_parser("energy", help="последние цены энергоносителей из WB Pink Sheet")
     se.add_argument("--n", type=int, default=1, help="кол-во последних месяцев")
     se.set_defaults(func=cmd_energy)
+
+    us = sub.add_parser("us", help="котировка акций США (Alpha Vantage, research-only)")
+    us.add_argument("symbol", help="тикер, например AAPL")
+    us.add_argument("--history", action="store_true", help="показать историю")
+    us.add_argument("--n", type=int, default=10, help="кол-во дней истории")
+    us.set_defaults(func=cmd_us)
 
     args = p.parse_args()
     args.func(args)
