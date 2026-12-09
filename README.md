@@ -66,3 +66,31 @@
 | `data/` | собранные датасеты (не в git) |
 | `tests/` | тесты |
 | `tools/` | утилиты |
+
+## Непрерывный сбор котировок
+
+### Локально — Windows Task Scheduler
+
+```powershell
+# Однократный запуск (проверка):
+$env:PYTHONPATH = 'H:\QuoteSpring\src'
+python tools/scheduled_collect.py
+
+# Регистрация задачи (каждые 60 минут):
+.\scripts\install_task.ps1 -IntervalMinutes 60
+
+# Удалить задачу:
+Unregister-ScheduledTask -TaskName 'QuoteSpring-Collect' -Confirm:$false
+```
+
+Лог пишется в `data/collect.log` (в git не входит).
+
+### CI — GitHub Actions
+
+`.github/workflows/quotes-collect.yml` запускает сбор каждые 6 часов.
+В CI данные не коммитятся (`data/` в `.gitignore`).
+Для публикации в `QuoteSpring-Data` нужен секрет `QUOTESPRING_DATA_TOKEN`.
+
+### Ограничение
+
+Бесплатные публичные RPC имеют лимиты запросов. Для продакшена — свой узел (Geth/Erigon).
