@@ -67,6 +67,54 @@
 | `tests/` | тесты |
 | `tools/` | утилиты |
 
+## Open Quotes Feed (CC0) API
+
+Машиночитаемый манифест открытого датасета котировок.
+
+**Манифест:** `data/public/api/index.json` (схема `quotespring.feed.v1`)
+
+```jsonc
+{
+  "schema": "quotespring.feed.v1",
+  "updated_at": "2026-12-10T08:43:23Z",   // UTC ISO
+  "license": "CC0-1.0",
+  "files": [
+    { "name": "crypto.jsonl",       "records": 34, "sha256": "...", "bytes": ... },
+    { "name": "us_insiders.jsonl",  "records": 20, "sha256": "...", "bytes": ... },
+    { "name": "metals.jsonl",       "records": 10, "sha256": "...", "bytes": ... }
+  ],
+  "note": "Open Quotes Feed — public-domain compilation..."
+}
+```
+
+### Как использовать
+
+**Git raw (после публикации репозитория):**
+```
+https://raw.githubusercontent.com/<org>/QuoteSpring/main/data/public/api/index.json
+```
+
+**Локально:**
+```python
+import json, pathlib
+feed = json.loads(pathlib.Path("data/public/api/index.json").read_text())
+for f in feed["files"]:
+    print(f["name"], f["records"], "records")
+```
+
+### Лицензия
+
+Данные публикуются под **CC0-1.0** (общественное достояние).  
+Ограничение: бесплатные публичные RPC имеют лимиты запросов — для продакшена используйте свой узел.
+
+### Пересборка
+
+```powershell
+$env:PYTHONPATH = 'H:\QuoteSpring\src'
+python tools/build_public_dataset.py   # собрать JSONL
+python tools/publish_feed.py           # обновить манифест
+```
+
 ## Непрерывный сбор котировок
 
 ### Локально — Windows Task Scheduler
