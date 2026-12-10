@@ -34,3 +34,8 @@
 3. Не обходим доступ: бесплатный ключ или регистрация — допустимы; скрапинг вопреки условиям, чужие аккаунты, обход капчи — нет.
 4. Если лицензия источника меняется — обновить реестр и перепроверить опубликованные файлы.
 5. Атрибуция: Board of Governors of the Federal Reserve System (H.10); U.S. Department of the Treasury (доходности); U.S. Securities and Exchange Commission (EDGAR); World Bank, CC BY 4.0 (Pink Sheet).
+
+## Уточнение по `status` в публичном датасете
+Поле `status: RESEARCH_ONLY` в `data/public/*.jsonl` означает **зрелость пайплайна** (не production-verified),
+а не лицензию. Сами данные — публичные факты: public domain / CC BY / публичный блокчейн.
+Лицензия датасета — **CC0-1.0** (см. QuoteSpring-Data/LICENSE). Путать статус исследования с правами нельзя.
