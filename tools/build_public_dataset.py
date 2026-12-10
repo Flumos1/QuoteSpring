@@ -1,18 +1,21 @@
 """Build the public CC0 dataset for QuoteSpring-Data.
 
 Collects clean quotes from public sources only:
-- crypto: Ethereum Uniswap DEX (public blockchain)
-- US equities: SEC EDGAR Form 4 insider transactions (public domain)
-- metals: World Bank Pink Sheet (CC BY 4.0)
+- crypto:      Ethereum Uniswap DEX (public blockchain)
+- us_insiders: SEC EDGAR Form 4 insider transactions (public domain)
+- metals:      World Bank Pink Sheet (CC BY 4.0)
+- fx:          Federal Reserve H.10 Foreign Exchange Rates (public domain)
+- bonds:       US Treasury Daily Par Yield Curve (public domain)
 
 Excludes: Alpha Vantage prices (research-only, not for redistribution).
 
-Status: RESEARCH_ONLY. Output is CC0.
+Output is CC0.
 """
 from __future__ import annotations
 
 import json
 import hashlib
+from datetime import date
 from pathlib import Path
 
 PRICES = Path("data/prices.jsonl")
@@ -71,6 +74,36 @@ def build_metals() -> list[dict]:
         return []
 
 
+def build_fx() -> list[dict]:
+    """Federal Reserve H.10 — weekly FX rates (public domain).
+
+    Fetches the current weekly release. Covers 7 major pairs vs USD.
+    Public domain US government work — redistribution allowed with attribution.
+    Attribution: Board of Governors of the Federal Reserve System.
+    """
+    from quotespring.fx_bonds import fetch_fx_h10
+    try:
+        return fetch_fx_h10()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [fx] BLOCKED or error: {exc}")
+        return []
+
+
+def build_bonds() -> list[dict]:
+    """US Treasury Daily Par Yield Curve — current year (public domain).
+
+    Fetches 5 tenors (3M, 2Y, 5Y, 10Y, 30Y) for the current calendar year.
+    Public domain US government work — redistribution allowed with attribution.
+    Attribution: U.S. Department of the Treasury.
+    """
+    from quotespring.fx_bonds import fetch_treasury_yields
+    try:
+        return fetch_treasury_yields(year=date.today().year)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [bonds] BLOCKED or error: {exc}")
+        return []
+
+
 def write_jsonl(path: Path, records: list[dict]) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(r, ensure_ascii=False) for r in records]
@@ -84,9 +117,11 @@ def main() -> None:
     manifest = {"schema": "quotespring.data_manifest.v1", "files": []}
 
     groups = {
-        "crypto.jsonl": build_crypto(),
+        "crypto.jsonl":      build_crypto(),
         "us_insiders.jsonl": build_us_insiders(),
-        "metals.jsonl": build_metals(),
+        "metals.jsonl":      build_metals(),
+        "fx.jsonl":          build_fx(),
+        "bonds.jsonl":       build_bonds(),
     }
     for name, records in groups.items():
         path = OUT / name

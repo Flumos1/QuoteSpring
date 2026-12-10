@@ -20,14 +20,32 @@ PUBLIC = Path("data/public")
 API_DIR = PUBLIC / "api"
 INDEX = API_DIR / "index.json"
 
-JSONL_FILES = ["crypto.jsonl", "us_insiders.jsonl", "metals.jsonl"]
+JSONL_FILES = [
+    "crypto.jsonl",
+    "us_insiders.jsonl",
+    "metals.jsonl",
+    "fx.jsonl",
+    "bonds.jsonl",
+]
 
 NOTE = (
     "Open Quotes Feed — public-domain compilation of market facts "
     "from public blockchains and open government sources. "
+    "FX: Federal Reserve H.10 (public domain, Board of Governors of the "
+    "Federal Reserve System). "
+    "Bonds: US Treasury Daily Par Yield Curve (public domain, "
+    "U.S. Department of the Treasury). "
     "Consume via git raw URL or local clone. "
     "Free public RPC endpoints are used; rate limits apply."
 )
+
+SOURCES = {
+    "crypto.jsonl":      {"name": "Ethereum Uniswap V3",                  "license": "public blockchain data"},
+    "us_insiders.jsonl": {"name": "SEC EDGAR Form 4",                     "license": "public domain (US government work)"},
+    "metals.jsonl":      {"name": "World Bank Pink Sheet",                 "license": "CC BY 4.0"},
+    "fx.jsonl":          {"name": "Federal Reserve H.10",                  "license": "public domain (US government work)"},
+    "bonds.jsonl":       {"name": "US Treasury Daily Par Yield Curve",     "license": "public domain (US government work)"},
+}
 
 
 def sha256_file(path: Path) -> str:
@@ -65,6 +83,8 @@ def main() -> None:
                 "records": records,
                 "sha256": sha256_file(path),
                 "bytes": path.stat().st_size,
+                "source": SOURCES[name]["name"],
+                "license": SOURCES[name]["license"],
             }
         )
 

@@ -56,6 +56,8 @@
 1. [Концепция](docs/01-concept.md) — зачем и как.
 2. [Методология](docs/02-methodology.md) — как собираем, нормализуем, метим PIT.
 3. [Источники](docs/03-sources.md) — реестр публичных источников.
+4. [Политика безлицензионных источников](docs/08-license-free-policy.md) — только открытые/OSINT источники; Alpha Vantage, Kraken, Tiingo — только внутреннее исследование, не в продукте и не в CC0.
+5. [Реестр открытых источников](registers/open-data-sources.md) — источник → что даёт → лицензия → статус → доступ.
 
 ## Структура
 
@@ -81,7 +83,9 @@
   "files": [
     { "name": "crypto.jsonl",       "records": 34, "sha256": "...", "bytes": ... },
     { "name": "us_insiders.jsonl",  "records": 20, "sha256": "...", "bytes": ... },
-    { "name": "metals.jsonl",       "records": 10, "sha256": "...", "bytes": ... }
+    { "name": "metals.jsonl",       "records": 10, "sha256": "...", "bytes": ... },
+    { "name": "fx.jsonl",           "records": 7,  "sha256": "...", "bytes": ... },   // Fed H.10, public domain
+    { "name": "bonds.jsonl",        "records": 1175, "sha256": "...", "bytes": ... }  // US Treasury yield curve, public domain
   ],
   "note": "Open Quotes Feed — public-domain compilation..."
 }
