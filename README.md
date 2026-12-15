@@ -73,7 +73,7 @@
 
 Машиночитаемый манифест открытого датасета котировок.
 
-**Манифест:** `data/public/api/index.json` (схема `quotespring.feed.v1`)
+**Манифест:** `site/data/public/api/index.json` (схема `quotespring.feed.v1`)
 
 ```jsonc
 {
@@ -95,7 +95,7 @@
 
 **Git raw (после публикации репозитория):**
 ```
-https://raw.githubusercontent.com/Flumos1/QuoteSpring/main/data/public/api/index.json
+https://raw.githubusercontent.com/Flumos1/QuoteSpring/main/site/data/public/api/index.json
 ```
 
 **Локально:**
