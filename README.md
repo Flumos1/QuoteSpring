@@ -33,7 +33,7 @@
 
 ## Статус
 
-**RESEARCH_ONLY / CONCEPT** — проект на начальной стадии. Репозиторий приватный до готовности первого датасета.
+**RESEARCH_ONLY / CONCEPT** — проект на начальной стадии. Публичная витрина: https://flumos1.github.io/QuoteSpring/
 
 ## Классы активов
 
@@ -95,7 +95,7 @@
 
 **Git raw (после публикации репозитория):**
 ```
-https://raw.githubusercontent.com/<org>/QuoteSpring/main/data/public/api/index.json
+https://raw.githubusercontent.com/Flumos1/QuoteSpring/main/data/public/api/index.json
 ```
 
 **Локально:**
