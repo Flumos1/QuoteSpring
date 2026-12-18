@@ -18,33 +18,30 @@ import hashlib
 from datetime import date
 from pathlib import Path
 
+if __package__:
+    from .feed_contract import APPROVED, encode_records, validate_records
+else:
+    from feed_contract import APPROVED, encode_records, validate_records
+
 PRICES = Path("data/prices.jsonl")
 XLSX = Path("data/CMO-Historical-Data-Monthly.xlsx")
 OUT = Path("data/public")
 
 
-def _is_sane(rec: dict) -> bool:
-    p = rec.get("price")
-    if p is None:
-        return False
-    return 0.0001 < float(p) < 1_000_000
-
-
 def build_crypto() -> list[dict]:
-    if not PRICES.exists():
-        return []
+    """Validate raw observations before rounding or contacting other sources."""
     out = []
     for line in PRICES.read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
-        if "price" in rec and _is_sane(rec):
-            out.append({
-                "ts": rec.get("ts"),
-                "asset": rec.get("asset"),
-                "price": round(float(rec["price"]), 6),
-                "source": rec.get("source", "ethereum_uniswap_v3"),
-                "license": "public blockchain data",
-                "status": "RESEARCH_ONLY",
-            })
+        if "error" in rec and "price" not in rec:
+            continue  # collector diagnostics are not quotes
+        row = {k: rec.get(k) for k in ("ts", "asset", "price", "pool", "block", "source", "status")}
+        for key in ("event_ts", "block_hash", "tx", "log_index", "sqrt_price_x96"):
+            if key in rec:
+                row[key] = rec[key]
+        row["license"] = rec.get("license", APPROVED["crypto.jsonl"][1])
+        out.append(row)
+    validate_records("crypto.jsonl", out)
     return out
 
 
@@ -69,7 +66,13 @@ def build_metals() -> list[dict]:
         return []
     from quotespring.commodities import wb_pink_sheet_metals
     try:
-        return wb_pink_sheet_metals(path=str(XLSX), latest_n=1)
+        rows = wb_pink_sheet_metals(path=str(XLSX), latest_n=1)
+        for row in rows:
+            row.setdefault("source", "worldbank_pinksheet")
+            row.setdefault("license", "CC BY 4.0")
+            row.setdefault("attribution", "World Bank, Commodity Markets Outlook, Pink Sheet, "
+                           "https://www.worldbank.org/en/research/commodity-markets")
+        return rows
     except Exception:  # noqa: BLE001
         return []
 
@@ -106,14 +109,12 @@ def build_bonds() -> list[dict]:
 
 def write_jsonl(path: Path, records: list[dict]) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
-    lines = [json.dumps(r, ensure_ascii=False) for r in records]
-    text = "\n".join(lines) + ("\n" if lines else "")
-    path.write_text(text, encoding="utf-8")
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    raw = encode_records(records)
+    path.write_bytes(raw)
+    return hashlib.sha256(raw).hexdigest()
 
 
 def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
     manifest = {"schema": "quotespring.data_manifest.v1", "files": []}
 
     groups = {
@@ -124,13 +125,16 @@ def main() -> None:
         "bonds.jsonl":       build_bonds(),
     }
     for name, records in groups.items():
+        validate_records(name, records)
+        encode_records(records)  # check serializability before replacing any file
+    for name, records in groups.items():
         path = OUT / name
         h = write_jsonl(path, records)
         manifest["files"].append({"name": name, "records": len(records), "sha256": h})
         print(f"{name}: {len(records)} records, sha256={h[:16]}...")
 
     (OUT / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     print(f"\nManifest: {OUT / 'manifest.json'}")
 

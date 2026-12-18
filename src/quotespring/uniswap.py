@@ -32,7 +32,7 @@ def sqrt_price_x96_to_price(
 ) -> float:
     """Convert Uniswap sqrtPriceX96 to a human asset price.
 
-    raw = (sqrtPriceX96 / 2^96)^2  = token0_units / token1_unit  (unscaled).
+    raw = (sqrtPriceX96 / 2^96)^2  = token1_units / token0_unit  (unscaled).
 
     When token1 is the asset (token0 is the quote stablecoin):
         price = 10^(d1 - d0) / raw      (e.g. USDC/WETH pool -> WETH price in USDC)
@@ -77,6 +77,9 @@ class Quote:
     tx: str
     source: str = "ethereum_uniswap_v3"
     status: str = "RESEARCH_ONLY"
+    log_index: int | None = None
+    block_hash: str | None = None
+    sqrt_price_x96: int | None = None
 
 
 @dataclass
@@ -152,26 +155,35 @@ def build_candles(quotes: list[Quote], period_seconds: int = 300) -> list[Candle
     return candles
 
 
-def get_current_price(
-    client: RpcClient,
-    pool: Pool = _DEFAULT_POOL,
-) -> Quote | None:
-    """Get the latest observed price from the most recent Swap event for a pool."""
+def latest_swap(logs: list[dict], pool: Pool) -> dict | None:
+    """A pool may emit several swaps in a block. Select the final canonical log."""
+    valid = [r for r in logs if not r.get("removed", False)]
+    if not valid:
+        return None
+    for r in valid:
+        if r["address"].lower() != pool.address.lower() or r["topics"][0].lower() != SWAP_TOPIC:
+            raise ValueError("Unexpected swap pool or event signature")
+    return max(valid, key=lambda r: (int(r["blockNumber"], 16), int(r["logIndex"], 16)))
+
+
+def get_current_price(client: RpcClient, pool: Pool = _DEFAULT_POOL) -> Quote | None:
+    """Use one chain-consistent observation and preserve its identity."""
     latest = client.block_number()
     for _ in range(10):
-        logs = client.get_logs(latest - 200, latest, pool.address, [SWAP_TOPIC])
-        if logs:
-            decoded = decode_swap(logs[-1], pool)
-            if decoded:
-                block_hex = hex(decoded["block"])
-                block_info = client.get_block(block_hex)
-                ts = int(block_info.get("timestamp", "0x0"), 16)
-                return Quote(
-                    asset=pool.label,
-                    ts=ts,
-                    price=decoded["price"],
-                    block=decoded["block"],
-                    tx=decoded["tx"] or "",
-                )
-        latest -= 200
+        start = max(0, latest - 199)
+        event = latest_swap(client.get_logs(start, latest, pool.address, [SWAP_TOPIC]), pool)
+        if event:
+            decoded = decode_swap(event, pool)
+            if not decoded or not start <= decoded["block"] <= latest:
+                raise ValueError("Malformed or out-of-range swap")
+            info = client.get_block(hex(decoded["block"]))
+            if info["hash"].lower() != event["blockHash"].lower():
+                raise ValueError("Block changed during observation")
+            return Quote(asset=pool.label, ts=int(info["timestamp"], 16),
+                         price=decoded["price"], block=decoded["block"],
+                         tx=event["transactionHash"], log_index=int(event["logIndex"], 16),
+                         block_hash=event["blockHash"], sqrt_price_x96=int(event["data"][130:194], 16))
+        if start == 0:
+            break
+        latest = start - 1
     return None

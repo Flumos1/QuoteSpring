@@ -20,13 +20,20 @@ def collect_once() -> list[dict]:
     """Fetch current price for every pool and append results to data/prices.jsonl."""
     client = RpcClient()
     records: list[dict] = []
-    ts = datetime.now(timezone.utc).isoformat()
     for pool in POOLS:
         try:
             q = get_current_price(client, pool)
             if q:
+                if not 0.0001 < q.price < 1_000_000:
+                    raise ValueError("Decoded quote outside accepted bounds")
+                asset = pool.token0 if pool.token0_is_asset else pool.token1
+                if asset != pool.label.split("/")[0]:
+                    raise ValueError("Incorrect token orientation")
                 records.append({
-                    "ts": ts,
+                    "ts": datetime.now(timezone.utc).isoformat(),
+                    "event_ts": datetime.fromtimestamp(q.ts, timezone.utc).isoformat(),
+                    "block_hash": q.block_hash, "tx": q.tx, "log_index": q.log_index,
+                    "sqrt_price_x96": str(q.sqrt_price_x96),
                     "asset": pool.label,
                     "pool": pool.address,
                     "price": round(q.price, 6),
@@ -35,9 +42,9 @@ def collect_once() -> list[dict]:
                     "status": "RESEARCH_ONLY",
                 })
             else:
-                records.append({"ts": ts, "asset": pool.label, "error": "no recent swap found"})
+                records.append({"ts": datetime.now(timezone.utc).isoformat(), "asset": pool.label, "error": "no recent swap found"})
         except Exception as e:  # noqa: BLE001
-            records.append({"ts": ts, "asset": pool.label, "error": str(e)})
+            records.append({"ts": datetime.now(timezone.utc).isoformat(), "asset": pool.label, "error": str(e)})
     DATA_DIR.mkdir(exist_ok=True)
     with open(PRICES_FILE, "a", encoding="utf-8") as f:
         for r in records:
