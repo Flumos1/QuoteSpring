@@ -1,48 +1,50 @@
 {
-  "schema": "quotespring.feed.v1",
-  "updated_at": "2026-12-10T11:56:35Z",
-  "license": "CC0-1.0",
+  "admission": false,
   "files": [
     {
+      "bytes": 18260,
+      "license": "public blockchain data",
       "name": "crypto.jsonl",
-      "records": 34,
-      "sha256": "2c9a152728697858d33a14765951b6989ad9cd61bf52877b4bbacc736c578a19",
-      "bytes": 6315,
-      "source": "Ethereum Uniswap V3",
-      "license": "public blockchain data"
+      "records": 29,
+      "sha256": "86fcd59c55cb44b3cf1a89eecc66a4b82ec5a4c235a1e2503ec54fd9aa70a680",
+      "source": "Ethereum Uniswap V3"
     },
     {
+      "bytes": 4652,
+      "license": "public domain (US government work)",
       "name": "us_insiders.jsonl",
       "records": 20,
-      "sha256": "4b6e029578eddeb2897d413b6c1ca5e1cc70d13636cc8d3b0b82832bc1597d59",
-      "bytes": 4672,
-      "source": "SEC EDGAR Form 4",
-      "license": "public domain (US government work)"
+      "sha256": "fc489fd0f7c91af704c09c78c640d81e3c483e44062c57ecd63ba68bb7b9ec5b",
+      "source": "SEC EDGAR Form 4"
     },
     {
+      "bytes": 2603,
+      "license": "CC BY 4.0",
       "name": "metals.jsonl",
       "records": 10,
-      "sha256": "7b794d2e721c0c334e01ad84a52b4a87b5529552d7dfcd595699406c4c337d99",
-      "bytes": 793,
-      "source": "World Bank Pink Sheet",
-      "license": "CC BY 4.0"
+      "sha256": "94f882b121b6a35a8eccd990af8c4052abc9150ab388e669bc79242ec3592d70",
+      "source": "World Bank Pink Sheet"
     },
     {
+      "bytes": 1865,
+      "license": "public domain (US government work)",
       "name": "fx.jsonl",
       "records": 7,
-      "sha256": "9ed52a133ecc97eeb1487183c71c7968ec6c51a6bc66795b120258889177df7c",
-      "bytes": 1872,
-      "source": "Federal Reserve H.10",
-      "license": "public domain (US government work)"
+      "sha256": "418434253179fe8fc70b5fb4ca3f16d73018d665943e6400a7c9b55ea3c99e3d",
+      "source": "Federal Reserve H.10"
     },
     {
+      "bytes": 227144,
+      "license": "public domain (US government work)",
       "name": "bonds.jsonl",
       "records": 1175,
-      "sha256": "a1a2096a0118be14e4c855bc2be148702fc22f5f16e8413becee470e8240f39b",
-      "bytes": 228319,
-      "source": "US Treasury Daily Par Yield Curve",
-      "license": "public domain (US government work)"
+      "sha256": "c8809c02301c81b96ecd27df439eb8a92d191dac6b0c8587e4644306c7fb18eb",
+      "source": "US Treasury Daily Par Yield Curve"
     }
   ],
-  "note": "Open Quotes Feed — public-domain compilation of market facts from public blockchains and open government sources. FX: Federal Reserve H.10 (public domain, Board of Governors of the Federal Reserve System). Bonds: US Treasury Daily Par Yield Curve (public domain, U.S. Department of the Treasury). Consume via git raw URL or local clone. Free public RPC endpoints are used; rate limits apply."
+  "license": "CC0-1.0",
+  "note": "Open Quotes Feed — CC0 compilation, source terms still apply. Market facts from public blockchains and open government sources. FX: Federal Reserve H.10 (public domain, Board of Governors of the Federal Reserve System). Bonds: US Treasury Daily Par Yield Curve (public domain, U.S. Department of the Treasury). Metals: World Bank, Commodity Markets Outlook, Pink Sheet (CC BY 4.0). Consume via git raw URL or local clone. Free public RPC endpoints are used; rate limits apply.",
+  "schema": "quotespring.feed.v1",
+  "status": "RESEARCH_ONLY",
+  "updated_at": "2026-12-17T16:04:55.874509+00:00"
 }

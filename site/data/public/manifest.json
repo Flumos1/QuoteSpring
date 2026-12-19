@@ -1,10 +1,10 @@
 {
-  "schema": "quotespring.data_manifest.v1",
+  "admission": false,
   "files": [
     {
       "name": "crypto.jsonl",
-      "records": 34,
-      "sha256": "b88a495e743dbc37e11b6cccde273e26eb82f65f43726d89ceada0eb87f53817"
+      "records": 29,
+      "sha256": "86fcd59c55cb44b3cf1a89eecc66a4b82ec5a4c235a1e2503ec54fd9aa70a680"
     },
     {
       "name": "us_insiders.jsonl",
@@ -14,7 +14,7 @@
     {
       "name": "metals.jsonl",
       "records": 10,
-      "sha256": "ca55871c20913bec7f673debdea445b8c05b81432f7ae8c2531a4045ca924d89"
+      "sha256": "94f882b121b6a35a8eccd990af8c4052abc9150ab388e669bc79242ec3592d70"
     },
     {
       "name": "fx.jsonl",
@@ -26,5 +26,7 @@
       "records": 1175,
       "sha256": "c8809c02301c81b96ecd27df439eb8a92d191dac6b0c8587e4644306c7fb18eb"
     }
-  ]
+  ],
+  "schema": "quotespring.data_manifest.v1",
+  "status": "RESEARCH_ONLY"
 }

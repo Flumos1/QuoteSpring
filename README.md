@@ -35,17 +35,19 @@
 
 ## Статус
 
-**RESEARCH_ONLY / CONCEPT** — проект на начальной стадии. Публичная витрина: https://flumos1.github.io/QuoteSpring/
+**RESEARCH_ONLY / PUBLIC FEED** — сборщик и публичный снимок работают, но модели и автодопуск отсутствуют. Публичная витрина: https://flumos1.github.io/QuoteSpring/
+Актуальный исправленный снимок: `2026-12-17-r1` (1241 запись; 29 crypto, 20 SEC Form 4, 10 metals, 7 FX, 1175 bonds) — он же лежит в `QuoteSpring-Data/snapshots/2026-12-17-r1`. Корневой `data/` в `QuoteSpring-Data` — историческая версия; не использовать её как текущую.
 
-## Классы активов
+### Классы активов
 
 | Класс | Источник | Статус |
 |---|---|---|
-| Крипто | публичный блокчейн (DEX свопы, свой узел) | приоритет 1 |
-| Облигации | US Treasury, ECB (public domain) | закрыт |
-| FX | Fed H.10, ECB (public domain) | закрыт |
-| Сырьё (нефть, металлы) | EIA, World Bank (public domain / CC BY) | закрыт |
-| Акции | открытые государственные биржи, SEC EDGAR | приоритет 2 |
+| Крипто | публичный блокчейн (DEX свопы) | LIVE, 29 записей в снимке 2026-12-17-r1 |
+| Облигации | US Treasury (public domain) | LIVE, 1175 записей |
+| FX | Fed H.10 (public domain) | LIVE, 7 пар |
+| Сырьё и металлы | World Bank Pink Sheet (CC BY 4.0) | LIVE, 10 записей |
+| Акции США | SEC EDGAR Form 4 (public domain) | RESEARCH_ONLY, 20 инсайдерских сделок; OHLCV без лицензии нет |
+| Акции Тайваня | TWSE (открытая лицензия) | RESEARCH_ONLY до отдельного релиза |
 
 ## Лицензия
 
